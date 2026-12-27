@@ -241,6 +241,41 @@ all('[data-slide]').forEach((b,i,buttons)=>b.onclick=()=>{
 
 // Foundation CMS concept. State belongs to this tab and is discarded on reload.
 function startWorkspace(){
+  const root=document.querySelector('[data-screen]')
+  const embedded=root.hasAttribute('data-wp-plugin')
+  const $=selector=>root.querySelector(selector)
+  const all=selector=>Array.from(root.querySelectorAll(selector))
+  const assets=root.dataset.assets||'../assets/'
+  const drawer=$('#wp-toggle')
+  function closeDrawer(){
+    if(!drawer)return
+    drawer.setAttribute('aria-expanded','false')
+    root.classList.remove('rail-open')
+  }
+  if(drawer){
+    drawer.onclick=()=>{
+      const open=root.classList.toggle('rail-open')
+      drawer.setAttribute('aria-expanded',String(open))
+      if(open)$('#admin-rail a').focus()
+    }
+    for(const item of all('.wp-item')){
+      item.setAttribute('aria-label',item.textContent.trim())
+    }
+    $('#collapse-rail').onclick=()=>{
+      const collapsed=root.classList.toggle('rail-collapsed')
+      $('#collapse-rail').setAttribute('aria-label',collapsed?'Expand menu':'Collapse menu')
+    }
+    document.addEventListener('keydown',event=>{
+      if(!root.classList.contains('rail-open'))return
+      if(event.key==='Escape'){closeDrawer();drawer.focus()}
+      if(event.key==='Tab'){
+        const items=all('#admin-rail a,#admin-rail button').filter(el=>el.offsetWidth)
+        if(event.shiftKey&&document.activeElement===items[0]){event.preventDefault();items.at(-1).focus()}
+        else if(!event.shiftKey&&document.activeElement===items.at(-1)){event.preventDefault();items[0].focus()}
+      }
+    })
+    matchMedia('(max-width:782px)').onchange=closeDrawer
+  }
   const main=$('#workspace')
   const routes={dashboard:'Content dashboard',edit:'Page editor',builder:'Page builder',publish:'Review and publish'}
   const pictures=[
@@ -259,12 +294,12 @@ function startWorkspace(){
     ['Science Diplomacy Week',0,'Published',3,'2 days ago','Explore the links between science and diplomacy in Geneva.'],
     ['Science Breakthrough Radar',1,'Draft',4,'3 days ago','Explore potential scientific breakthroughs over 5, 10 and 25 years.']
   ].map(([title,team,status,image,edited,body])=>({title,team,status,image,edited,body,blocks:['Hero','Text','Media','CTA'],changes:new Set()}))
-  let current=pages[0], screen=document.body.dataset.screen, filter='all', preview=true, phone=false
+  let current=pages[0], screen=root.dataset.screen, filter='all', preview=true, phone=false
   const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
   const name=p=>esc(p.title.trim()||'Untitled page')
-  const picture=i=>i<0?'':`<img src="../assets/${pictures[i][0]}" alt="${pictures[i][1]}">`
+  const picture=i=>i<0?'':`<img src="${assets}${pictures[i][0]}" alt="${pictures[i][1]}">`
   const status=p=>`<span class="state" data-state="${p.status}">${p.status}</span>`
-  const action=(key,label)=>`<button class="cta" data-action="${key}">${label} →</button>`
+  const action=(key,label)=>`<button class="cta" data-action="${key}">${label}</button>`
   const teamOptions=i=>teams.map((team,n)=>`<option value="${n}" ${String(n)===String(i)?'selected':''}>${team}</option>`).join('')
   const announce=message=>{$('#notice').textContent=message}
   function changed(field){
@@ -275,23 +310,32 @@ function startWorkspace(){
   }
   function go(route){
     if(!Object.hasOwn(routes,route))return
-    if(location.protocol!=='file:') history.pushState({route},'',route+'.html')
+    if(embedded) history.pushState({route},'','#'+route)
+    else if(location.protocol!=='file:') history.pushState({route},'',route+'.html')
     else location.hash=route
     screen=route
     render(true)
   }
   window.addEventListener('popstate',()=>{
-    const route=location.protocol==='file:'?location.hash.slice(1)||document.body.dataset.screen:location.pathname.split('/').pop().split('.')[0]
+    const route=embedded||location.protocol==='file:'?location.hash.slice(1)||root.dataset.screen:location.pathname.split('/').pop().split('.')[0]
     if(Object.hasOwn(routes,route)){screen=route;render(true)}
   })
+  let stateFilter='',term=''
   function rows(){
-    return pages.map((p,i)=>filter==='all'||p.team===Number(filter)?
+    return pages.map((p,i)=>(filter==='all'||p.team===Number(filter))&&(!stateFilter||p.status===stateFilter)&&p.title.toLowerCase().includes(term.toLowerCase())?
       `<tr><td><button class="page-link" data-page-index="${i}">${picture(p.image)}${name(p)}</button></td><td data-label="Status">${status(p)}</td><td data-label="Owner">${teams[p.team]}</td><td data-label="Last edited">${p.edited}</td></tr>`:'').join('')
   }
   function dashboard(){
-    return `<div class="team-filter"><label for="filter">Team</label><select id="filter"><option value="all">All teams</option>${teamOptions(filter)}</select></div>
-      <table><thead><tr><th>Page</th><th>Status</th><th>Owner</th><th>Last edited</th></tr></thead><tbody>${rows()}</tbody></table>`
+    const views=['','Published','Draft','In review','Approved'].map(value=>{
+      const count=pages.filter(p=>!value||p.status===value).length
+      return count||value===stateFilter?`<button data-view="${value}" aria-pressed="${stateFilter===value}">${value||'All'} (${count})</button>`:''
+    }).filter(Boolean).join(' | ')
+    return `<div class="views">${views}</div>
+      <div class="team-filter"><label for="filter">Filter by team</label><select id="filter"><option value="all">All teams</option>${teamOptions(filter)}</select>
+      <input type="search" id="search-pages" aria-label="Search pages" placeholder="Search pages" value="${esc(term)}"></div>
+      <table><thead><tr><th>Page</th><th>Status</th><th>Owner</th><th>Last edited</th></tr></thead><tbody>${rows()||emptyRow()}</tbody></table>`
   }
+  function emptyRow(){return '<tr><td colspan="4">No pages match these filters.</td></tr>'}
   // Render only the four formats supported by the toolbar. Never interpolate raw input.
   function bodyCopy(){
     return current.body.split('\n').map(line=>{
@@ -435,12 +479,13 @@ function startWorkspace(){
   }
   function render(focus=false){
     const title=routes[screen]
-    document.title=title+' · GESDA CMS concept'
+    if(!embedded)document.title=title+' · GESDA ‹ WordPress preview'
+    closeDrawer()
     all('nav [data-go]').forEach(a=>a.dataset.go===screen?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
-    const tools={dashboard:action('new','New page'),edit:'<button id="preview">Preview</button>'+action('builder','Page builder'),builder:action('publishView','Review page'),publish:''}
-    main.innerHTML=`<div class="workspace-title"><div><small>Editorial workspace</small><h1>${title}</h1></div>
+    const tools={dashboard:action('new','Add New Page'),edit:'<button id="preview">Preview</button>'+action('builder','Page builder'),builder:action('publishView','Review page'),publish:''}
+    main.innerHTML=`<div class="workspace-title"><div><h1>${title}</h1></div>
       <div class="tools">${tools[screen]}</div></div>
-      <p class="demo-message">Sample content only. Changes stay in this tab until you reload. Nothing is sent or published.</p>
+      <p class="demo-message">WordPress preview · Sample changes reset on reload. Nothing is sent or published.</p>
       ${screen==='dashboard'?'':'<div class="current"><span id="stage">'+status(current)+'</span><strong id="current-title">'+name(current)+'</strong></div>'}
       <div role="status" id="notice"></div>${({dashboard,edit:editor,builder,publish:review})[screen]()}`
     if(screen==='edit')updateEditor()
@@ -449,7 +494,12 @@ function startWorkspace(){
   }
   main.oninput=e=>{
     const el=e.target
-    if(el.id==='filter'){filter=el.value;$('tbody').innerHTML=rows();return}
+    if(el.id==='filter'||el.id==='search-pages'){
+      if(el.id==='filter')filter=el.value
+      else term=el.value
+      $('tbody').innerHTML=rows()||emptyRow()
+      return
+    }
     if(!['title','body','team','picture'].includes(el.id))return
     if(el.id==='picture'){current.image=Number(el.value);$('#slot').innerHTML=picture(current.image)}
     else current[el.id]=el.id==='team'?Number(el.value):el.value
@@ -457,11 +507,17 @@ function startWorkspace(){
     $('#current-title').innerHTML=name(current)
     updateEditor()
   }
-  document.addEventListener('click',e=>{
+  root.addEventListener('click',e=>{
     const el=e.target.closest('[data-go],button')
     if(!el||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     const d=el.dataset
     if(d.go){e.preventDefault();go(d.go);return}
+    if(d.view!==undefined){
+      stateFilter=d.view
+      all('[data-view]').forEach(a=>a.setAttribute('aria-pressed',String(a===el)))
+      $('tbody').innerHTML=rows()||emptyRow()
+      return
+    }
     if(d.pageIndex!==undefined){current=pages[Number(d.pageIndex)];go('edit');return}
     if(d.format){format(d.format);return}
     if(el.id==='preview'){preview=!preview;updateEditor();return}
@@ -477,7 +533,7 @@ function startWorkspace(){
     switch(d.action){
       case 'new':
         current={title:'',body:'',team:filter==='all'?0:Number(filter),status:'Draft',edited:'Just now',image:0,blocks:['Hero','Text','Media'],changes:new Set(['New page'])}
-        pages.unshift(current);preview=true;go('edit');$('#title').focus();return
+        pages.unshift(current);stateFilter='';term='';preview=true;go('edit');$('#title').focus();return
       case 'builder':go('builder');return
       case 'publishView':go('publish');return
       case 'submit':
@@ -491,5 +547,9 @@ function startWorkspace(){
     current.edited='Just now'
     render(true);announce('Demo status: '+current.status+'.')
   })
+  if(embedded||location.protocol==='file:'){
+    const initial=location.hash.slice(1)
+    if(Object.hasOwn(routes,initial))screen=initial
+  }
   render()
 }

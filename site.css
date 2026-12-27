@@ -162,86 +162,134 @@ section h1,section h2,section p,section h3,footer{overflow-wrap:anywhere}
  .groups{grid-template-columns:1fr;gap:28px}
 }
 
-/* Foundation editorial concept */
-.cms header{border-bottom:1px solid var(--line);justify-content:space-between}
-.cms nav{margin:0}
-.cms nav a{padding-block:12px;text-underline-offset:8px}
-.cms .proposal,.cms .state,.cms .tools button:not(.cta){
- background:var(--tint);border-radius:6px;padding:10px 16px
+/* Static preview of WordPress admin. The plugin uses the host's own toolbar and menu. */
+body.cms{--rail:160px;--bar:32px;background:#f0f0f1;color:#2c3338;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.cms .wp-symbols{display:none}
+.cms .admin-bar,.cms #admin-rail{position:fixed;background:#1d2327;color:#f0f0f1;z-index:3;left:0}
+.cms .admin-bar{inset-block-start:0;right:0;height:var(--bar);display:flex;align-items:center;justify-content:start}
+.cms .admin-bar>*{display:flex;align-items:center;gap:6px;padding:0 10px;min-height:var(--bar)}
+.cms .admin-bar span{margin-left:auto}
+.cms .admin-bar button:hover,.cms .admin-bar a:hover,.cms .submenu a:hover,.cms .submenu button:hover{color:#72aee6;opacity:1}
+.cms .admin-bar svg,.cms #admin-rail svg{fill:currentColor;opacity:.8;width:20px;height:20px;flex-shrink:0}
+.cms #admin-rail{top:var(--bar);bottom:0;width:var(--rail);overflow-y:auto;padding:10px 0}
+.cms .wp-item{font-size:14px;display:flex;gap:8px;align-items:center;min-height:35px;padding:6px 8px}
+.cms .wp-item:nth-child(2),.cms .wp-item:nth-child(7){margin-top:14px}
+.cms span.wp-item{cursor:default}
+.cms .wp-item.active{position:relative;background:#2271b1;color:white;font-weight:600}
+.cms .wp-item.active:after{position:absolute;content:"";right:0;border:9px solid transparent;border-right-color:#f0f0f1}
+.cms .submenu{background:#2c3338;padding:7px 12px;color:#c3c4c7}
+.cms .submenu>*{display:block;padding:6px 0;min-height:0}
+.cms .submenu a:last-child{color:white;font-weight:600}
+.cms #collapse-rail{color:#c3c4c7}
+.cms .wp-body{margin-left:var(--rail);padding:calc(var(--bar) + 18px) 20px 0}
+.cms .wp-body footer{padding:16px 0 20px;border-top:1px solid #c3c4c7;color:#50575e;font-size:13px}
+.cms .credit{background:transparent;padding:0}
+.cms .skip{z-index:6}
+.cms #wp-toggle{display:none}
+@media(min-width:783px){
+ body.rail-collapsed{--rail:38px}
+ .rail-collapsed #admin-rail .wp-item{font-size:0}
+ .rail-collapsed #admin-rail .submenu{display:none}
+ .rail-collapsed #collapse-rail svg{transform:rotate(180deg)}
 }
-.cms .proposal{color:var(--brand);white-space:nowrap}
-.cms #workspace{padding:48px var(--pad) 7vw;min-height:calc(100vh - 200px);overflow-wrap:anywhere}
-.cms .workspace-title,.cms .tools,.cms .team-filter,.cms .current,.cms .page-link,.cms #blocks li{
- display:flex;align-items:center;gap:12px;flex-wrap:wrap
+@media(max-width:782px){
+ body.cms{--bar:46px}
+ .cms .wp-body{margin:0;padding-inline:12px}
+ .cms #wp-toggle,.cms.rail-open #admin-rail{display:block}
+ .cms #admin-rail,.cms #collapse-rail,.cms .admin-bar span{display:none}
+ .cms .submenu>*{min-height:44px}
+ .cms .admin-bar>*{padding-inline:7px}
 }
-.cms .workspace-title{justify-content:space-between}
-.cms #workspace h1{font-size:clamp(36px,4vw,76px);margin:12px 0;letter-spacing:-.055em}
-.cms #workspace p{font-size:16px;max-width:65ch}
-.cms #workspace .demo-message{max-width:none;margin:12px 0 24px}
-.cms .current{margin:24px 0}
-.cms #notice:not(:empty){margin:16px 0;padding:12px;background:var(--tint);border-left:4px solid var(--brand)}
-.cms #workspace label,.cms summary{font-weight:650}
-.cms .team-filter select{width:auto}
-.cms #workspace select,.cms #workspace input,.cms #workspace textarea{
- color:var(--ink);background:var(--paper);border-radius:6px;border-color:var(--line);min-width:0
-}
-.cms table{width:100%;border-collapse:collapse;text-align:left}
-.cms th,.cms td{padding:16px;border-bottom:1px solid var(--line)}
-.cms th{background:var(--brand);color:var(--paper);font-weight:550}
-.cms th:first-child{border-radius:6px 0 0 6px}
-.cms th:last-child{border-radius:0 6px 6px 0}
-.cms .page-link{text-align:left;font-weight:650;flex-wrap:nowrap;max-width:100%;overflow-wrap:anywhere}
-.cms .page-link img{width:72px;height:48px;object-fit:cover;border-radius:6px}
-.cms .state{display:inline-flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;padding:6px 12px}
-.cms .state:before{content:'';width:8px;height:8px;border-radius:50%;border:1px solid currentColor}
-.cms [data-state="In review"]:before{background:var(--brand)}
-.cms [data-state="Published"],.cms [data-state="Approved"]{background:#b9efd9}
-.cms [data-state="Published"]:before,.cms [data-state="Approved"]:before{background:currentColor}
-.cms .desk{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:2vw;align-items:start}
+/* GESDA workspace inside Pages */
+.cms{--wp-blue:#2271b1;--wp-border:#c3c4c7;--wp-dark:#1d2327;--line:#dcdcde}
+.cms *{box-sizing:border-box}
+.cms .editor-top,.cms .workspace-title,.cms .tools,.cms .team-filter,.cms .current,.cms .page-link,.cms #blocks li,.cms .views{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cms .editor-top,.cms .workspace-title{justify-content:space-between}
+.cms .editor-top{margin-bottom:14px;font-size:14px}
+.cms .editor-top strong{font-weight:500}
+.cms .editor-top span{color:#787c82;padding-inline:5px}
+.cms .proposal{display:inline-block;color:#1d2327;background:#fff;border:1px solid var(--wp-border);border-radius:3px;padding:5px 9px;letter-spacing:normal;text-transform:none;font-size:12px;font-weight:500;line-height:1.5}
+.cms nav{margin:0 0 16px;display:flex;flex-wrap:wrap;gap:4px;padding-left:4px;border-bottom:1px solid var(--wp-border);font-size:14px}
+.cms nav a{display:block;line-height:1.7;padding:6px 12px;margin-bottom:-1px;background:#dcdcde;border:1px solid var(--wp-border);color:#50575e;text-decoration:none;font-weight:600}
+.cms nav a[aria-current],.cms nav a:hover{background:#f0f0f1;border-bottom-color:#f0f0f1;color:var(--wp-dark)}
+.cms #workspace{min-height:calc(100vh - 250px);overflow-wrap:anywhere;padding-bottom:32px}
+.cms #workspace h1{margin:0;color:var(--wp-dark);font:400 23px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal}
+.cms #workspace h3,.cms #workspace p{font:inherit;letter-spacing:normal;max-width:none;opacity:1;margin:12px 0}
+.cms #workspace h3{font-weight:600;font-size:14px}
+.cms #workspace .demo-message,.cms #notice:not(:empty){padding:10px 12px;background:#fff;border-left:4px solid var(--wp-blue);margin:14px 0 18px;box-shadow:0 1px 1px #0001}
+.cms #workspace button,.cms #workspace .cta{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:32px;border:1px solid var(--wp-blue);border-radius:3px;padding:0 12px;color:var(--wp-blue);background:#f6f7f7;font:inherit;gap:5px}
+.cms #workspace button:hover{opacity:1;background:#eaf3fb}
+.cms #workspace button.cta,.cms #workspace button[aria-pressed=true]{color:white;background:var(--wp-blue)}
+.cms #workspace button.cta:hover{background:#135e96}
+.cms #workspace input,.cms #workspace textarea,.cms #workspace select{background:#fff;color:var(--wp-dark);min-width:0;width:100%;border:1px solid #8c8f94;border-radius:4px;padding:6px 8px;line-height:1.5;font-size:14px;margin:6px 0 14px}
+.cms #workspace textarea{resize:vertical;min-height:150px}
+.cms #workspace #title{font-size:21px}
+.cms #workspace label,.cms summary{font-weight:600}
+.cms #workspace .team-filter select,.cms #workspace .team-filter input{width:auto;font-size:13px;min-height:32px;padding:4px 8px;margin:0;max-width:100%}
+.cms .team-filter{margin:12px 0}
+.cms .team-filter input{margin-left:auto!important}
+.cms .current{margin:12px 0 16px}
+.cms table{width:100%;border-spacing:0;background:white;text-align:left;border:1px solid var(--wp-border);box-shadow:0 1px 1px #0001}
+.cms th,.cms td{padding:10px 14px}
+.cms th{border-bottom:1px solid var(--wp-border);font-weight:500;font-size:14px}
+.cms tbody tr:nth-child(odd){background:#f6f7f7}
+.cms #workspace .page-link,.cms #workspace .views button{border:0;padding:0;justify-content:start;gap:12px;color:var(--wp-blue);background:transparent;text-align:left}
+.cms #workspace .page-link{font-size:14px;font-weight:600;flex-wrap:nowrap;max-width:100%;overflow-wrap:anywhere}
+.cms .page-link img{width:54px;height:38px;object-fit:cover}
+.cms #workspace .views [aria-pressed=true]{color:#1d2327;font-weight:600}
+.cms #workspace .views button:hover,.cms #workspace .page-link:hover{text-decoration:underline}
+.cms .state{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.cms .state:before{content:'';width:8px;height:8px;border-radius:50%;background:#8c8f94}
+.cms [data-state="In review"]:before{background:#dba617}
+.cms [data-state="Published"]:before,.cms [data-state="Approved"]:before{background:#008a20}
+.cms .desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.cms .desk:has(#blocks){grid-template-columns:minmax(310px,34%) minmax(0,1fr)}
 .cms .desk.single{grid-template-columns:minmax(0,1fr)}
-.cms .panel{padding:clamp(16px,2vw,36px);border:1px solid var(--line);border-radius:16px;min-width:0}
-.cms .panel h3,.cms .panel p,.cms .panel .tools,.cms summary,.cms .panel label{margin-block:16px}
+.cms .panel{background:white;border:1px solid var(--wp-border);box-shadow:0 1px 1px #0001;min-width:0;padding:18px}
+.cms .panel>small,.cms #workspace .panel>h3:first-child,.cms .panel>label:first-child,.cms .panel>.tools:first-child{display:block;margin:-18px -18px 16px;border-bottom:1px solid var(--line);font:600 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;padding:12px 18px}
+.cms .panel>.tools:first-child{display:flex;justify-content:end}
+.cms .panel>.tools small{margin-right:auto;font:inherit;text-transform:none;letter-spacing:normal}
 .cms .panel label{display:block}
-.cms .tools button:not(.cta){font-weight:600}
-.cms .tools button[aria-pressed=true]{background:var(--brand);color:var(--paper)}
-.cms .tools button[data-format=Bold]{font-weight:900}
-.cms .tools button[data-format=Italic]{font-style:italic}
-.cms #slot img{width:144px;aspect-ratio:1.5;object-fit:cover;border-radius:6px}
-.cms article{overflow-wrap:anywhere;container-type:inline-size}
-.cms article img{width:100%;aspect-ratio:1.8;object-fit:cover;border-radius:16px}
-.cms article a{text-decoration:underline}
+.cms .tools{margin-block:6px}
+.cms #workspace .tools [data-format=Bold]{font-weight:700}
+.cms .tools [data-format=Italic]{font-style:italic!important}
+.cms #slot img{width:144px;aspect-ratio:1.6;object-fit:cover}
+.cms #blocks{list-style:none;padding:0;margin-bottom:0}
+.cms #blocks li{border-top:1px solid #dcdcde;cursor:grab;gap:2px;padding:5px 0}
+.cms #blocks span{font-weight:600;touch-action:none;user-select:none;min-height:44px;display:flex;align-items:center;flex:1}
+.cms #blocks button{border:none;background:transparent;padding:0;width:34px;font-size:18px}
+.cms #blocks button:disabled{opacity:.35;cursor:default}
+.cms #blocks .over,.cms #blocks li:hover{background:#f0f6fc}
+.cms summary{cursor:pointer;color:var(--wp-blue)}
+.cms #workspace :focus-visible,.cms nav :focus-visible{outline:2px solid #2271b1;outline-offset:2px;box-shadow:0 0 0 2px white}
+.cms #workspace article{font:500 16px/1.5 DM,Arial,sans-serif;overflow-wrap:anywhere;container-type:inline-size;display:block;max-width:100%;color:#321443;background:#fffaf0;padding:20px}
+.cms #workspace article h3{font:550 clamp(21px,2vw,40px)/1.14 DM,sans-serif;letter-spacing:-.042em;margin:12px 0}
+.cms article img{display:block;width:100%;aspect-ratio:1.8;object-fit:cover;border-radius:16px}
 .cms article em{font-family:inherit;letter-spacing:inherit;font-size:inherit}
-.cms #blocks{padding:0;list-style:none}
-.cms #blocks li{border-block-start:1px solid var(--line);padding-block:8px;cursor:grab;gap:0}
-.cms #blocks span{margin-inline-end:auto;font-weight:600}
-.cms #blocks button{width:44px;font-size:1.35em}
-.cms #blocks button:disabled{opacity:.3;cursor:default}
-.cms #blocks .over,.cms #blocks li:hover,.cms tbody tr:hover{background:var(--tint)}
-.cms #canvas{margin:auto;border:1px solid var(--line);border-radius:16px;padding:16px}
+.cms #workspace article .cta{background:#4a1264;color:white;padding:14px 18px;border:none;border-radius:6px;cursor:default}
+.cms #canvas{margin:auto}
 .cms #canvas.phone{max-width:min(340px,80%)}
 .cms #canvas>div+div{margin-top:16px}
-.cms .sample-hero,.cms .map-sample{padding:24px;border-radius:6px;background:var(--tint)}
-.cms .sample-hero{background:var(--brand);color:var(--paper)}
+.cms .sample-hero,.cms .map-sample{padding:24px;border-radius:6px;background:#f1eaf5}
+.cms .sample-hero{background:#4a1264;color:#fffaf0}
+.cms .sample-hero h3{color:inherit}
 .cms .map-sample svg{width:100%}
 .cms .mini-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .cms .mini-cards img{margin-bottom:8px}
-.cms summary{cursor:pointer}
 @container(max-width:350px){.cms .mini-cards{grid-template-columns:1fr}}
-@media(max-width:900px){
- .cms .desk{grid-template-columns:minmax(0,1fr);gap:24px}
- .cms header{flex-wrap:wrap;height:auto;padding-block:16px;gap:12px}
- .cms nav{order:3;width:100%;justify-content:space-between}
- .cms .proposal{padding:8px}
- .cms #workspace{padding-block:28px}
+@media(max-width:980px){
+ .cms .desk,.cms .desk:has(#blocks){grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:760px){
+@media(max-width:782px){
+ .cms nav{gap:0;padding:0;font-size:13px}
+ .cms nav a{padding:10px 7px;flex-grow:1;text-align:center}
+ .cms .team-filter input{margin-left:0!important}
  .cms table,.cms tbody,.cms tr{display:block}
  .cms thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .cms tr{border-top:1px solid var(--line);padding:12px 0}
- .cms td{display:flex;justify-content:space-between;align-items:center;border:0;padding:6px 0;gap:12px}
- .cms td[data-label]:before{content:attr(data-label);font-size:14px}
+ .cms tr{padding:12px}
+ .cms td{display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:12px}
+ .cms td[data-label]:before{content:attr(data-label)}
  .cms .page-link{width:100%}
- .cms .tools{gap:8px}
- .cms .tools button:not(.cta){padding:8px 12px}
+ .cms #workspace button{min-height:44px}
+ .cms #blocks button{width:40px}
 }
-.cms #blocks li > span{touch-action:none;user-select:none;min-height:44px;display:flex;align-items:center;flex:1}
