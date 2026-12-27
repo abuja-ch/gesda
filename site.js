@@ -299,7 +299,7 @@ function startWorkspace(){
   const name=p=>esc(p.title.trim()||'Untitled page')
   const picture=i=>i<0?'':`<img src="${assets}${pictures[i][0]}" alt="${pictures[i][1]}">`
   const status=p=>`<span class="state" data-state="${p.status}">${p.status}</span>`
-  const action=(key,label)=>`<button class="cta" data-action="${key}">${label}</button>`
+  const action=(key,label)=>`<button class="cta" data-action="${key}">${key==='new'?'<span aria-hidden="true">＋</span>':''}${label}${key==='new'?'':'<span aria-hidden="true">→</span>'}</button>`
   const teamOptions=i=>teams.map((team,n)=>`<option value="${n}" ${String(n)===String(i)?'selected':''}>${team}</option>`).join('')
   const announce=message=>{$('#notice').textContent=message}
   function changed(field){
@@ -323,19 +323,19 @@ function startWorkspace(){
   let stateFilter='',term=''
   function rows(){
     return pages.map((p,i)=>(filter==='all'||p.team===Number(filter))&&(!stateFilter||p.status===stateFilter)&&p.title.toLowerCase().includes(term.toLowerCase())?
-      `<tr><td><button class="page-link" data-page-index="${i}">${picture(p.image)}${name(p)}</button></td><td data-label="Status">${status(p)}</td><td data-label="Owner">${teams[p.team]}</td><td data-label="Last edited">${p.edited}</td></tr>`:'').join('')
+      `<tr><td><button class="page-link" data-page-index="${i}">${picture(p.image)}${name(p)}</button></td><td data-label="Status">${status(p)}</td><td data-label="Owner">${teams[p.team]}</td><td data-label="Last edited">${p.edited}</td><td class="open-page"><button data-page-index="${i}" aria-label="Edit ${name(p)}">→</button></td></tr>`:'').join('')
   }
   function dashboard(){
     const views=['','Published','Draft','In review','Approved'].map(value=>{
       const count=pages.filter(p=>!value||p.status===value).length
-      return count||value===stateFilter?`<button data-view="${value}" aria-pressed="${stateFilter===value}">${value||'All'} (${count})</button>`:''
-    }).filter(Boolean).join(' | ')
-    return `<div class="views">${views}</div>
-      <div class="team-filter"><label for="filter">Filter by team</label><select id="filter"><option value="all">All teams</option>${teamOptions(filter)}</select>
-      <input type="search" id="search-pages" aria-label="Search pages" placeholder="Search pages" value="${esc(term)}"></div>
-      <table><thead><tr><th>Page</th><th>Status</th><th>Owner</th><th>Last edited</th></tr></thead><tbody>${rows()||emptyRow()}</tbody></table>`
+      return count||value===stateFilter?`<button data-view="${value}" aria-pressed="${stateFilter===value}">${value||'All pages'} <span>${count}</span></button>`:''
+    }).filter(Boolean).join('')
+    return `<div class="library"><div class="library-head"><div class="views">${views}</div>
+      <div class="team-filter"><label for="filter">Team</label><select id="filter"><option value="all">All teams</option>${teamOptions(filter)}</select>
+      <div class="find-page"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="search-pages" aria-label="Search pages" placeholder="Search pages" value="${esc(term)}"></div></div></div>
+      <table><thead><tr><th>Page</th><th>Status</th><th>Owner</th><th>Last edited</th><th aria-label="Actions"></th></tr></thead><tbody>${rows()||emptyRow()}</tbody></table></div>`
   }
-  function emptyRow(){return '<tr><td colspan="4">No pages match these filters.</td></tr>'}
+  function emptyRow(){return '<tr><td colspan="5">No pages match these filters.</td></tr>'}
   // Render only the four formats supported by the toolbar. Never interpolate raw input.
   function bodyCopy(){
     return current.body.split('\n').map(line=>{
@@ -467,14 +467,14 @@ function startWorkspace(){
     const stage=current.status
     const actions=stage==='Draft'?action('submit','Submit for review'):stage==='In review'?
       action('approve','Approve as reviewer')+'<button data-action="revise">Return for edits</button>':stage==='Approved'?action('publish','Publish in demo'):'<p>Published in this demo only. The live website is unchanged.</p>'
-    return `<div class="desk"><div class="panel"><small>Change summary</small><h3>${name(current)}</h3>
+    return `<div class="desk review-desk"><div class="panel"><small>Change summary</small><div class="summary-picture">${picture(current.image)}</div><h3>${name(current)}</h3>
       <p>${current.changes.size?[...current.changes].join(' · '):'Sample revision · Editorial copy and layout'}</p>
       <p>${current.blocks.length} blocks · ${current.blocks.join(' → ')}</p>
       <details><summary>View page preview</summary><article>${current.blocks.map(block).join('')}</article></details></div>
-      <div class="panel"><small>Approval route</small>
-      <h3>01 · Edit</h3><p>${teams[current.team]} editors can change this draft and request review.</p>
-      <h3>02 · Review</h3><p>Abu · Abuja demo reviewer. Approves the draft or returns it for changes.</p>
-      <h3>03 · Publish</h3><p>Only the publisher can release an approved revision. Any further edit resets approval.</p>
+      <div class="panel review-route"><small>Approval route</small>
+      <div class="review-step" data-step="0"><h3>Edit</h3><p>${teams[current.team]} editors can change this draft and request review.</p></div>
+      <div class="review-step" data-step="1"><h3>Review</h3><p>Abu · Abuja demo reviewer. Approves the draft or returns it for changes.</p></div>
+      <div class="review-step" data-step="2"><h3>Publish</h3><p>Only the publisher can release an approved revision. Any further edit resets approval.</p></div>
       <div class="tools">${actions}</div></div></div>`
   }
   function render(focus=false){
@@ -482,12 +482,19 @@ function startWorkspace(){
     if(!embedded)document.title=title+' · GESDA ‹ WordPress preview'
     closeDrawer()
     all('nav [data-go]').forEach(a=>a.dataset.go===screen?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
-    const tools={dashboard:action('new','Add New Page'),edit:'<button id="preview">Preview</button>'+action('builder','Page builder'),builder:action('publishView','Review page'),publish:''}
+    const tools={dashboard:action('new','New page'),edit:'<button id="preview">Preview</button>'+action('builder','Page builder'),builder:action('publishView','Review page'),publish:''}
     main.innerHTML=`<div class="workspace-title"><div><h1>${title}</h1></div>
       <div class="tools">${tools[screen]}</div></div>
-      <p class="demo-message">WordPress preview · Sample changes reset on reload. Nothing is sent or published.</p>
+      <p class="demo-message">Preview only. Changes reset on reload and never go live.</p>
       ${screen==='dashboard'?'':'<div class="current"><span id="stage">'+status(current)+'</span><strong id="current-title">'+name(current)+'</strong></div>'}
       <div role="status" id="notice"></div>${({dashboard,edit:editor,builder,publish:review})[screen]()}`
+    if(screen==='publish'){
+      const active=['Draft','In review','Approved','Published'].indexOf(current.status)
+      all('.review-step').forEach((el,i)=>{
+        el.classList.toggle('done',i<active)
+        if(i===active)el.setAttribute('aria-current','step')
+      })
+    }
     if(screen==='edit')updateEditor()
     if(screen==='builder')updateBlocks()
     if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'})}
